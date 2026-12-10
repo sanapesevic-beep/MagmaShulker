@@ -1,0 +1,9 @@
+name: MagmaShulkers
+version: 2.0
+main: ru.magmaworld.magmashulkers.MagmaShulkers
+api-version: '1.21'
+commands:
+  mshulker:
+    description: Управление ивентом шалкеров и настройка лута
+    permission: magmashulkers.admin
+    
