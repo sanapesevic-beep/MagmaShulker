@@ -1,0 +1,51 @@
+spawn-interval: 300
+max-active: 3
+despawn-time: 600
+
+messages:
+  spawn: "&#FF5500[Ивент 0,0] &fПоявился %name% &fна координатах &e%x%, %y%, %z%&f!"
+  opened: "&#FF5500[Ивент 0,0] &fИгрок &#FF2A1F%player% &fвскрыл %name%&f!"
+  despawn: "&#FF5500[Ивент 0,0] &7Никто не успел открыть %name%&7, он исчез..."
+
+types:
+  common:
+    name: "&aОбычный Шалкер"
+    material: LIME_SHULKER_BOX
+    clicks: 10
+    spawn-chance: 70
+    min-drops: 2
+    max-drops: 4
+    commands:
+      - "50;eco give %player% 500"
+
+  epic:
+    name: "&#9D00FFЭпический Шалкер"
+    material: PURPLE_SHULKER_BOX
+    clicks: 25
+    spawn-chance: 15
+    min-drops: 3
+    max-drops: 5
+    commands:
+      - "75;eco give %player% 1500"
+
+  mythic:
+    name: "&#FF2A1FМифический Шалкер"
+    material: RED_SHULKER_BOX
+    clicks: 40
+    spawn-chance: 10
+    min-drops: 4
+    max-drops: 6
+    commands:
+      - "100;eco give %player% 3500"
+
+  legendary:
+    name: "&#FFAA00Легендарный Шалкер"
+    material: YELLOW_SHULKER_BOX
+    clicks: 70
+    spawn-chance: 5
+    min-drops: 5
+    max-drops: 8
+    commands:
+      - "100;eco give %player% 10000"
+
+locations: []
