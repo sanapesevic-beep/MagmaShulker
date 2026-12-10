@@ -259,7 +259,128 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         if (activeShulkers.containsKey(event.getBlock().getLocation())) {
             event.setCancelled(true);
         }
-          }
+    }
+
+    private boolean less(double a, double b) {
+        return Double.compare(a, b) == -1;
+    }
+
+    private boolean lessOrEq(double a, double b) {
+        return Double.compare(a, b) != 1;
+    }
+
+    private void dropLoot(Location loc, Player player, String typeKey) {
+        var sec = getConfig().getConfigurationSection("types." + typeKey);
+        if (sec == null) return;
+
+        for (var cmdLine : sec.getStringList("commands")) {
+            var split = Arrays.asList(cmdLine.split(";", 2));
+            double chance = 100.0;
+            var cmd = cmdLine;
+            if (split.size() == 2) {
+                try {
+                    chance = Double.parseDouble(split.get(0));
+                    cmd = split[1];
+                } catch (NumberFormatException ignored) {}
+            }
+            if (lessOrEq(random.nextDouble() * 100.0, chance)) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", player.getName()));
+            }
+        }
+
+        var lootSec = lootConfig.getConfigurationSection(typeKey);
+        if (lootSec == null) return;
+
+        var pool = new ArrayList();
+        for (var slotKey : lootSec.getKeys(false)) {
+            var item = lootSec.getItemStack(slotKey + ".item");
+            double chance = lootSec.getDouble(slotKey + ".chance", 50.0);
+            if (item != null && item.getType() != Material.AIR) {
+                pool.add(new LootEntry(item.clone(), chance));
+            }
+        }
+
+        if (pool.isEmpty()) return;
+
+        int minDrops = sec.getInt("min-drops", 2);
+        int maxDrops = sec.getInt("max-drops", 4);
+        int targetCount = minDrops + random.nextInt(Math.max(1, maxDrops - minDrops + 1));
+
+        Collections.shuffle(pool);
+        var toDrop = new ArrayList();
+
+        for (var obj : pool) {
+            var entry = (LootEntry) obj;
+            if (!less(toDrop.size(), targetCount)) break;
+            if (lessOrEq(random.nextDouble() * 100.0, entry.chance)) {
+                toDrop.add(entry.item);
+            }
+        }
+
+        int safety = 0;
+        while (less(toDrop.size(), Math.min(minDrops, pool.size())) && less(safety, 50)) {
+            var fallback = (LootEntry) pool.get(random.nextInt(pool.size()));
+            if (!toDrop.contains(fallback.item)) {
+                toDrop.add(fallback.item);
+            }
+            safety++;
+        }
+
+        var dropCenter = loc.clone().add(0.5, 0.7, 0.5);
+        for (var obj : toDrop) {
+            var dropItem = (ItemStack) obj;
+            var dropped = loc.getWorld().dropItem(dropCenter, dropItem);
+            dropped.setVelocity(new Vector((random.nextDouble() - 0.5) * 0.35, 0.38, (random.nextDouble() - 0.5) * 0.35));
+        }
+    }
+
+    private void openLootEditor(Player player, String typeKey) {
+        var inv = Bukkit.createInventory(null, 54, color("&8Редактор лута: &#FF5500" + typeKey));
+        var lootSec = lootConfig.getConfigurationSection(typeKey);
+
+        if (lootSec != null) {
+            for (var slotKey : lootSec.getKeys(false)) {
+                int slot = Integer.parseInt(slotKey);
+                if (!less(slot, 0) && less(slot, 45)) {
+                    var item = lootSec.getItemStack(slotKey + ".item");
+                    double chance = lootSec.getDouble(slotKey + ".chance", 50.0);
+                    if (item != null) {
+                        inv.setItem(slot, applyEditorDisplay(item.clone(), chance));
+                    }
+                }
+            }
+        }
+
+        var glass = createGuiItem(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; less(i, 54); i++) inv.setItem(i, glass);
+
+        inv.setItem(47, createGuiItem(Material.BOOK, "&#FF5500Как настраивать лут:",
+                "&71. Перетащи любые предметы из инвентаря",
+                "&7   в верхние 45 слотов.",
+                "&72. Нажми &eШифт + ЛКМ &7по предмету,",
+                "&7   чтобы открыть меню настройки шанса.",
+                "&73. Закрой меню (ESC) — всё сохранится!"));
+
+        inv.setItem(51, createGuiItem(Material.LIME_DYE, "&aСохранить и выйти"));
+
+        editingRarity.put(player.getUniqueId(), typeKey);
+        player.openInventory(inv);
+    }
+
+    private void openChanceEditor(Player player, String typeKey, int slot, ItemStack targetItem) {
+        double currentChance = getChanceFromItem(targetItem);
+        var inv = Bukkit.createInventory(null, 27, color("&8Шанс предмета: &e" + currentChance + "%"));
+
+        inv.setItem(10, createGuiItem(Material.RED_CONCRETE, "&c-10%"));
+        inv.setItem(11, createGuiItem(Material.RED_TERRACOTTA, "&c-1%"));
+        inv.setItem(13, targetItem.clone());
+        inv.setItem(15, createGuiItem(Material.LIME_TERRACOTTA, "&a+1%"));
+        inv.setItem(16, createGuiItem(Material.LIME_CONCRETE, "&a+10%"));
+        inv.setItem(22, createGuiItem(Material.ARROW, "&eВернуться к луту"));
+
+        editingSlot.put(player.getUniqueId(), slot);
+        player.openInventory(inv);
+    }
       @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
