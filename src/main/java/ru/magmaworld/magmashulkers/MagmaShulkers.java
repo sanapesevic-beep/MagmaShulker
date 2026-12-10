@@ -235,14 +235,23 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         return null;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+        @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() == null) return;
         Location loc = event.getClickedBlock().getLocation();
         if (!activeShulkers.containsKey(loc)) return;
 
+        if (event.getAction() != Action.LEFT_CLICK_BLOCK) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBreak(BlockBreakEvent event) {
+        Location loc = event.getBlock().getLocation();
+        if (!activeShulkers.containsKey(loc)) return;
+
         event.setCancelled(true);
-        if (event.getAction() != Action.LEFT_CLICK_BLOCK) return;
 
         Player player = event.getPlayer();
         ActiveShulker active = activeShulkers.get(loc);
@@ -271,14 +280,6 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
-
-    @EventHandler
-    public void onBreak(BlockBreakEvent event) {
-        if (activeShulkers.containsKey(event.getBlock().getLocation())) {
-            event.setCancelled(true);
-        }
-    }
-
     private void dropLoot(Location loc, Player player, String typeKey) {
         ConfigurationSection sec = getConfig().getConfigurationSection("types." + typeKey);
         if (sec == null) return;
