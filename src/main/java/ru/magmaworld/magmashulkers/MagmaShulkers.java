@@ -280,7 +280,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             if (split.size() == 2) {
                 try {
                     chance = Double.parseDouble(split.get(0));
-                    cmd = split[1];
+                    cmd = split.get(1);
                 } catch (NumberFormatException ignored) {}
             }
             if (lessOrEq(random.nextDouble() * 100.0, chance)) {
