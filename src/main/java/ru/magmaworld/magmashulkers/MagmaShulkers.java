@@ -563,7 +563,6 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         }
         return item;
     }
-
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String... args) {
         if (!(sender instanceof Player player)) return true;
@@ -571,6 +570,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         if (args.length == 0) {
             player.sendMessage(color("&#FF5500/mshulker edit [редкость] &7- открыть GUI настройки лута и шансов"));
             player.sendMessage(color("&#FF5500/mshulker addpoint &7- добавить точку спавна под ногами"));
+            player.sendMessage(color("&#FF5500/mshulker settime [секунды] &7- задать интервал появления шалкеров"));
             player.sendMessage(color("&#FF5500/mshulker forcespawn [редкость] &7- заспавнить шалкер сейчас"));
             player.sendMessage(color("&#FF5500/mshulker reload &7- перезагрузить конфиг и таймер спавна"));
             return true;
@@ -597,6 +597,25 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             saveConfig();
             player.sendMessage(color("&aТочка спавна добавлена: &e" + serialized));
 
+        } else if (args[0].equalsIgnoreCase("settime")) {
+            if (args.length < 2) {
+                player.sendMessage(color("&cУкажи время в секундах! Например: &e/mshulker settime 300"));
+                return true;
+            }
+            try {
+                long seconds = Long.parseLong(args[1]);
+                if (seconds < 5) {
+                    player.sendMessage(color("&cМинимальное время — 5 секунд!"));
+                    return true;
+                }
+                getConfig().set("spawn-interval", seconds);
+                saveConfig();
+                startSpawnTask();
+                player.sendMessage(color("&aИнтервал спавна шалкеров изменён на &e" + seconds + " сек."));
+            } catch (NumberFormatException e) {
+                player.sendMessage(color("&cУкажи корректное число секунд! Например: &e/mshulker settime 300"));
+            }
+
         } else if (args[0].equalsIgnoreCase("forcespawn")) {
             if (args.length >= 2 && getConfig().contains("types." + args[1].toLowerCase())) {
                 spawnSpecificShulker(player.getLocation().getBlock().getLocation(), args[1].toLowerCase());
@@ -618,11 +637,16 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String... args) {
         if (args.length == 1) {
-            return Arrays.asList("edit", "addpoint", "forcespawn", "reload");
+            return Arrays.asList("edit", "addpoint", "settime", "forcespawn", "reload");
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("edit") || args[0].equalsIgnoreCase("forcespawn"))) {
-            ConfigurationSection sec = getConfig().getConfigurationSection("types");
-            if (sec != null) return new ArrayList<>(sec.getKeys(false));
+        if (args.length == 2) {
+            if (args[0].equalsIgnoreCase("edit") || args[0].equalsIgnoreCase("forcespawn")) {
+                ConfigurationSection sec = getConfig().getConfigurationSection("types");
+                if (sec != null) return new ArrayList<>(sec.getKeys(false));
+            }
+            if (args[0].equalsIgnoreCase("settime")) {
+                return Arrays.asList("60", "300", "600", "1800", "3600");
+            }
         }
         return Collections.emptyList();
     }
