@@ -89,9 +89,8 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
                 if (despawnSec <= 0) return;
 
                 long now = System.currentTimeMillis();
-                Iterator> it = activeShulkers.entrySet().iterator();
-                while (it.hasNext()) {
-                    Map.Entry<Location, ActiveShulker> entry = it.next();
+                List> toRemove = new ArrayList<>();
+                for (Map.Entry<Location, ActiveShulker> entry : activeShulkers.entrySet()) {
                     if ((now - entry.getValue().spawnTime) / 1000L >= despawnSec) {
                         entry.getKey().getBlock().setType(Material.AIR);
                         if (entry.getValue().hologram != null) entry.getValue().hologram.remove();
@@ -101,8 +100,11 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
                                     .replace("%name%", entry.getValue().displayName);
                             if (!msg.isEmpty()) Bukkit.broadcast(color(msg));
                         }
-                        it.remove();
+                        toRemove.add(entry);
                     }
+                }
+                for (Map.Entry<Location, ActiveShulker> entry : toRemove) {
+                    activeShulkers.remove(entry.getKey());
                 }
             }
         }.runTaskTimer(this, 200L, 200L);
