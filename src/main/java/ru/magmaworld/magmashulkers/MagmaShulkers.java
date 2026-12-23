@@ -42,6 +42,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
 
     private final Map<Location, ActiveShulker> activeShulkers = new HashMap<>();
     private final Map<UUID, String> editingRarity = new HashMap<>();
+    private final Map<UUID, Long> lastBreakTick = new HashMap<>();
     private final Random random = new Random();
 
     private static final double[] CHANCE_STEPS = {5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 75.0, 85.0, 100.0};
@@ -88,7 +89,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
                 if (despawnSec <= 0) return;
 
                 long now = System.currentTimeMillis();
-                Iterator<Map.Entry<Location, ActiveShulker>> it = activeShulkers.entrySet().iterator();
+                Iterator> it = activeShulkers.entrySet().iterator();
                 while (it.hasNext()) {
                     Map.Entry<Location, ActiveShulker> entry = it.next();
                     if ((now - entry.getValue().spawnTime) / 1000L >= despawnSec) {
@@ -216,6 +217,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
+
     private String pickRandomType() {
         ConfigurationSection types = getConfig().getConfigurationSection("types");
         if (types == null) return null;
@@ -234,7 +236,6 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         }
         return null;
     }
-
         @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() == null) return;
@@ -246,15 +247,23 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onBreak(BlockBreakEvent event) {
         Location loc = event.getBlock().getLocation();
-        if (!activeShulkers.containsKey(loc)) return;
+        ActiveShulker active = activeShulkers.get(loc);
+        if (active == null) return;
 
+        event.setDropItems(false);
         event.setCancelled(true);
 
         Player player = event.getPlayer();
-        ActiveShulker active = activeShulkers.get(loc);
+        long nowTick = Bukkit.getCurrentTick();
+        Long prevTick = lastBreakTick.get(player.getUniqueId());
+        if (prevTick != null && prevTick == nowTick) {
+            return;
+        }
+        lastBreakTick.put(player.getUniqueId(), nowTick);
+
         active.clicksLeft--;
 
         loc.getWorld().playSound(loc, Sound.BLOCK_SHULKER_BOX_CLOSE, 1.0f, 1.5f);
@@ -280,6 +289,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
+
     private void dropLoot(Location loc, Player player, String typeKey) {
         ConfigurationSection sec = getConfig().getConfigurationSection("types." + typeKey);
         if (sec == null) return;
@@ -449,7 +459,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
-    @EventHandler
+        @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (!editingRarity.containsKey(player.getUniqueId())) return;
@@ -564,6 +574,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         }
         return item;
     }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String... args) {
         if (!(sender instanceof Player player)) return true;
