@@ -89,7 +89,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
                 if (despawnSec <= 0) return;
 
                 long now = System.currentTimeMillis();
-                List> toRemove = new ArrayList<>();
+                List<Location> expired = new ArrayList<>();
                 for (Map.Entry<Location, ActiveShulker> entry : activeShulkers.entrySet()) {
                     if ((now - entry.getValue().spawnTime) / 1000L >= despawnSec) {
                         entry.getKey().getBlock().setType(Material.AIR);
@@ -100,11 +100,11 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
                                     .replace("%name%", entry.getValue().displayName);
                             if (!msg.isEmpty()) Bukkit.broadcast(color(msg));
                         }
-                        toRemove.add(entry);
+                        expired.add(entry.getKey());
                     }
                 }
-                for (Map.Entry<Location, ActiveShulker> entry : toRemove) {
-                    activeShulkers.remove(entry.getKey());
+                for (Location loc : expired) {
+                    activeShulkers.remove(loc);
                 }
             }
         }.runTaskTimer(this, 200L, 200L);
@@ -238,7 +238,8 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
         }
         return null;
     }
-        @EventHandler(priority = EventPriority.HIGHEST)
+
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() == null) return;
         Location loc = event.getClickedBlock().getLocation();
@@ -291,8 +292,7 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
-
-    private void dropLoot(Location loc, Player player, String typeKey) {
+        private void dropLoot(Location loc, Player player, String typeKey) {
         ConfigurationSection sec = getConfig().getConfigurationSection("types." + typeKey);
         if (sec == null) return;
 
@@ -461,7 +461,8 @@ public class MagmaShulkers extends JavaPlugin implements Listener, CommandExecut
             }
         }
     }
-        @EventHandler
+
+    @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (!editingRarity.containsKey(player.getUniqueId())) return;
